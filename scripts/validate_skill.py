@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Offline structural validation for the project-relay package.
 
-This validates only packaged, machine-checkable contracts. It deliberately
-does not claim to execute an agent, trigger a host router, or validate an
-untrusted target repository.
+Validates packaged, machine-checkable contracts: required files, reference
+links, version parity (SKILL.md, manifest.json, reports/skill-ir.json),
+SKILL.md byte budget, nested SKILL.md absence, secret/private-path hygiene,
+declared interface tokens, and eval specs.
 """
 from __future__ import annotations
 
@@ -15,12 +16,39 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_PATHS = (
-    "SKILL.md", "manifest.json", "agents/interface.yaml",
-    "evals/trigger_cases.json", "scripts/validate_run.py",
-    "scripts/validate_skill.py", "scripts/evaluate_triggers.py",
-    "evals/EVALUATION_PLAN.md", "evals/scenario_matrix.json",
+    "SKILL.md",
+    "manifest.json",
+    "README.md",
+    "readme-EN",
+    "agents/interface.yaml",
+    "evals/trigger_cases.json",
+    "evals/EVALUATION_PLAN.md",
+    "evals/scenario_matrix.json",
+    "scripts/validate_run.py",
+    "scripts/validate_skill.py",
+    "scripts/evaluate_triggers.py",
+    "scripts/check_license.py",
+    "references/relay-principles.md",
+    "references/workflow-detail.md",
+    "references/teardown-guide.md",
+    "references/community-research.md",
+    "references/handoff-guide.md",
+    "references/borrow-plan.md",
+    "references/learning-plan.md",
+    "references/multi-agent-handoff.md",
+    "references/templates.md",
 )
 REQUIRED_MODE_MARKERS = ("模式A", "模式B", "模式C", "模式D", "模式E", "续跑")
+NESTED_SCAN_DIRS = ("agents", "references", "scripts", "evals")
+LINK_RE = re.compile(r"\(((?:references|scripts)/[^)\s]+)\)")
+SECRET_PATTERNS = (
+    ("private_key", re.compile(r"-----BEGIN " + r"(?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----")),
+    ("github_pat", re.compile(r"\bgh" + r"p_[A-Za-z0-9]{20,}\b")),
+    ("api_sk_token", re.compile(r"\bsk" + r"-[A-Za-z0-9]{20,}\b")),
+    ("aws_key", re.compile(r"\bAK" + r"IA[0-9A-Z]{16}\b")),
+    ("windows_user_path", re.compile(r"(?i)C:" + r"\\Users\\")),
+    ("macos_user_path", re.compile(r"/Us" + r"ers/[A-Za-z0-9._-]+/")),
+)
 
 
 def load_json(path: Path, errors: list[str]) -> dict:
@@ -35,14 +63,54 @@ def load_json(path: Path, errors: list[str]) -> dict:
     return payload
 
 
+def check_packaged_hygiene(errors: list[str]) -> None:
+    targets: list[Path] = [
+        ROOT / "SKILL.md",
+        ROOT / "manifest.json",
+        ROOT / "README.md",
+        ROOT / "readme-EN",
+        ROOT / "agents/interface.yaml",
+    ]
+    for folder in ("references", "scripts"):
+        folder_path = ROOT / folder
+        if folder_path.is_dir():
+            targets.extend(sorted(p for p in folder_path.rglob("*") if p.is_file() and "__pycache__" not in p.parts))
+    skill_ir = ROOT / "reports/skill-ir.json"
+    if skill_ir.is_file():
+        targets.append(skill_ir)
+
+    for path in targets:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        rel = path.relative_to(ROOT).as_posix()
+        for label, pattern in SECRET_PATTERNS:
+            if pattern.search(text):
+                errors.append(f"secret/private-path hygiene failure ({label}) in {rel}")
+
+
+def check_nested_skills(errors: list[str]) -> None:
+    for dirname in NESTED_SCAN_DIRS:
+        base = ROOT / dirname
+        if not base.is_dir():
+            continue
+        for candidate in base.rglob("*"):
+            if candidate.is_file() and candidate.name.lower() == "skill.md":
+                errors.append(f"nested SKILL.md entrypoint forbidden: {candidate.relative_to(ROOT).as_posix()}")
+
+
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     errors: list[str] = []
     for relative in REQUIRED_PATHS:
         if not (ROOT / relative).is_file():
             errors.append(f"missing required file: {relative}")
 
     manifest = load_json(ROOT / "manifest.json", errors)
-    skill = (ROOT / "SKILL.md").read_text(encoding="utf-8") if (ROOT / "SKILL.md").is_file() else ""
+    skill_path = ROOT / "SKILL.md"
+    skill = skill_path.read_text(encoding="utf-8") if skill_path.is_file() else ""
+    skill_bytes = skill_path.stat().st_size if skill_path.is_file() else 0
     interface = (ROOT / "agents/interface.yaml").read_text(encoding="utf-8") if (ROOT / "agents/interface.yaml").is_file() else ""
     trigger_cases = load_json(ROOT / "evals/trigger_cases.json", errors)
     scenarios = load_json(ROOT / "evals/scenario_matrix.json", errors)
@@ -55,6 +123,17 @@ def main() -> int:
         errors.append("SKILL.md front matter has no version")
     elif version.group(1) != manifest.get("version"):
         errors.append("SKILL.md and manifest.json versions differ")
+
+    budget = manifest.get("context_budget_bytes")
+    if not isinstance(budget, int) or budget <= 0:
+        errors.append("manifest.json context_budget_bytes must be a positive integer")
+    elif skill_bytes > budget:
+        errors.append(f"SKILL.md size {skill_bytes} exceeds context_budget_bytes {budget}")
+
+    for rel_link in sorted(set(LINK_RE.findall(skill))):
+        if not (ROOT / rel_link).is_file():
+            errors.append(f"SKILL.md links to missing file: {rel_link}")
+
     for marker in REQUIRED_MODE_MARKERS:
         if marker not in skill:
             errors.append(f"SKILL.md missing workflow marker: {marker}")
@@ -74,7 +153,25 @@ def main() -> int:
     if not {"A", "B", "C", "D", "E", "resume"}.issubset(modes):
         errors.append("scenario matrix does not cover modes A, B, C, D, E, and resume")
 
-    result = {"ok": not errors, "errors": errors, "version": manifest.get("version")}
+    skill_ir_path = ROOT / "reports/skill-ir.json"
+    if skill_ir_path.is_file():
+        skill_ir = load_json(skill_ir_path, errors)
+        pkg_ver = skill_ir.get("package", {}).get("version") if isinstance(skill_ir.get("package"), dict) else None
+        if pkg_ver != manifest.get("version"):
+            errors.append(f"reports/skill-ir.json package.version ({pkg_ver!r}) != manifest.json ({manifest.get('version')!r})")
+        if "skill_version" in skill_ir and skill_ir.get("skill_version") != manifest.get("version"):
+            errors.append(f"reports/skill-ir.json skill_version ({skill_ir.get('skill_version')!r}) != manifest.json ({manifest.get('version')!r})")
+
+    check_nested_skills(errors)
+    check_packaged_hygiene(errors)
+
+    result = {
+        "ok": not errors,
+        "errors": errors,
+        "version": manifest.get("version"),
+        "skill_md_bytes": skill_bytes,
+        "context_budget_bytes": budget,
+    }
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if not errors else 2
 

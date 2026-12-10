@@ -1,120 +1,120 @@
-# Project Handoff Skill (Project Relay)
+# Project Handoff Skill (`project-relay`)
 
-[中文](https://github.com/hoshinohatsuka/project-relay-Skill/edit/main/README.md) | [English](https://github.com/hoshinohatsuka/project-relay-Skill/blob/main/readme-EN) 
+([中文](https://github.com/hoshinohatsuka/project-relay-Skill/blob/main/README.md) | [English](https://github.com/hoshinohatsuka/project-relay-Skill/blob/main/readme-EN))
 
-This skill allows multiple AIs to work on the same project at different times for various reasons—models may change, context may be lost, AI illusions may become severe, and resources may run out. With the Project Handoff Skill, the executable memories are written to the repository, rather than remaining in the chat box.
+## Major Update! (v5.0.0)
 
-One skill, four uses
+Version 5.0.0 rebuilds the directory layout, reasoning engine, and offline validators across the entire skill:
 
-| Mode | When to use | Output |
+1. **Project-root dated folders, no `.ai/` or random drives**: Every mode writes directly inside the user's project root using a localized folder and report filename stamped with `YYYY-MM-DD`. Prose and filenames follow the user's current language while keeping domain-specific technical terms (`commit SHA`, `file:line`, `Vertical Slice`, `RTM`, API names, SPDX IDs) in their canonical form. Machine blackboard files (`run-manifest.json`, `task-ledger.json`, `evidence-ledger.jsonl`, `checkpoints/`) stay ASCII so `validate_run.py` works in any language.
+2. **Interactive clone prompt for remote GitHub URLs**: Whenever you pass a remote GitHub URL in any mode, the AI asks whether you want to clone the repo and where to put it. If you decline, it tells you honestly and places the dated report folder in your active workspace (or on the Desktop if no workspace is open) so you can always find and review it later.
+3. **Automatic Mode A pre-teardown before Mode D and Mode E**: Before starting a borrowing comparison or learning course, the skill checks whether an up-to-date Mode A teardown matches the current `commit SHA` and uncommitted `git diff`. If missing or stale, it runs a full independent Mode A teardown first.
+4. **Mode B nested inside Mode C, replacing the old 7-file `.ai/` split**: Mode C writes `<project>/Handoff-Report-YYYY-MM-DD/` (`Handoff-Report-YYYY-MM-DD.md` + `Session-Context-YYYY-MM-DD.md`). Mode B creates `<Takeover-Report-YYYY-MM-DD>/Takeover-Report-YYYY-MM-DD.md` directly inside Mode C's handoff folder (or directly under the project root during a blind takeover).
+5. **Four-pillar deep thinking and three-layer penetration in every mode**: Modes A, B, C, D, and E all apply First Principles, Adversarial Review, Murphy's Law, and Web Research, moving from surface symptoms to architectural essence, design philosophy, and concrete fixes. It also adds eight concrete engineering rules (including searching and reusing existing project interfaces before creating new ones) and a dual-layer rule for external dependencies (attribute and never edit third-party packages in place; never treat them as unquestionable black boxes during audits or debugging). Mode E's learning rules stay active across follow-up turns whenever the user asks or reflects to learn.
+6. **Hardened offline validators**: `validate_run.py` now checks transition-chain continuity, emits structured `TRANSITION_DENIED_CODES`, streams `evidence-ledger.jsonl`, and validates `checkpoints/CP-*.json`. `validate_skill.py` enforces byte budgets, relative links, nested `SKILL.md` absence, version parity with `reports/skill-ir.json`, and secret/private-path hygiene. `check_license.py` precompiles regexes, streams README headers, supports `manifest.json`, and catches README-without-LICENSE contradictions.
 
-|---|---|---|
+## What Problem This Skill Solves
 
-| **A. Teardown** | Give it a GitHub project and require it to be broken down/analyzed | `oss-teardown/<run-id>/`: baseline mapping, requirement → module mapping, selection matrix (evidence grading), decoupling and performance evidence, cue word translation, structured community survey, `TEARDOWN_REPORT.md` |
+`project-relay` comes directly from author `hoshinohatsuka`'s real multi-AI development work on projects like Reverie. Models hit quota limits, long chats get compacted, single models drift into hallucinations, and switching to another agent usually forces you to explain the entire codebase again.
 
-| **B. Handoff (take over)** | Take over a half-finished/unfinished project left by a predecessor AI or others | Project `.ai/` handover package (PROJECT_STATE / REQUIREMENTS / ARCHITECTURE / DECISIONS / TODO / TEST_PLAN / HANDOFF / ASSUMPTIONS / checkpoints), after your approval, sorted by `Correctness > Completeness > Maintainability > ... Performance Discipline and Git Checkpoints. Since v4.1.0, Mode B also inherits Mode C's companion file `当前会话上下文.md` (session-context file) with partitioned reading: intent sections first for navigation, state sections only at comparison time |
+This skill turns those lessons into disk-backed protocols stored right inside your project folder. **Executable project memory lives on disk with the code, so the next model can verify reality and pick up cleanly.**
 
-| **C Handover Freeze** | Quota running low, model switch needed – executed by the **currently departing AI** | Two artifacts in `.ai/handoffs/`: `HANDOFF-项目交接-<date>.md` authoritative handover document (red line pinned, status table, completed root cause details, pending batches, anti-re-exploration architecture facts, test baseline, appendix for unskilled takeover) + `当前会话上下文.md` (current-session-context, a compaction-style capture of user intent verbatim, decisions & rejected options, project jargon, collaboration profile, recent dialogue quotes — so the next AI understands the *why*, borrowing from codex / Claude Code context-compaction design) |
+## How to Migrate a Project Across Agents (Mode C + Mode B)
 
-| **Resume from Breakpoint** | "Continue the unfinished breakdown" | Restore from `run-manifest.json` / checkpoint, without rerunning |
+Modes B and C work as a pair to hand a project from one AI Agent (or model/IDE) to another:
 
-**Core Axiom**: Don't let the next model re-understand the project. A tears the project down into its modules and architecture; C writes the contract, B verifies the contract; documentation is authoritative over intent and state, code is authoritative over facts; the red line remains bound even when crossing tool boundaries.
+1. **Freeze state on the outgoing Agent with Mode C**: Ask the current AI to run Mode C. It writes the project's red lines, core features, critical files, external dependency boundaries, user descriptions, and four-pillar handoff risks into `<project>/Handoff-Report-YYYY-MM-DD/Handoff-Report-YYYY-MM-DD.md`, alongside `Session-Context-YYYY-MM-DD.md` (names adapt to your conversation language).
+2. **Switch to the incoming Agent**: Open the **exact same project workspace folder** in the new Agent.
+3. **Take over on the incoming Agent with Mode B**: Tell the new Agent to run Mode B and point it to the previous Agent's Mode C folder (for example, `Handoff-Report-2026-12-10`). It reads only the intent sections first, blind-scans the code, arbitrates discrepancies against real code and tests, writes its consolidated `Takeover-Report-YYYY-MM-DD.md` inside a new dated subfolder under Mode C's folder, and waits for your approval before touching code.
 
----
+## Six Modes at a Glance
 
-## How to Use
+| Mode | Trigger | Output inside Project Root (English example; localized dynamically) | Key Guardrails |
+|---|---|---|---|
+| **A. Project Teardown** | Local path, GitHub URL, or `owner/repo` + teardown/analyze/research | `<project>/Teardown-Report-YYYY-MM-DD/Teardown-Report-YYYY-MM-DD.md` (+ blackboard & `notes/`) | Read-only target; ask before cloning remote URL; L1–L4 evidence grades; explicit coverage denominator; four-pillar deep analysis |
+| **B. Project Takeover** | Take over, finish, unfinished project, prior AI, handoff report | `<project>/Handoff-Report-YYYY-MM-DD/Takeover-Report-YYYY-MM-DD/Takeover-Report-YYYY-MM-DD.md` (or project root when blind) | Partitioned reading + blind scan before comparing; zero code edits before H5 approval; reuse existing interfaces; never edit vendor packages |
+| **C. Handover Freeze** | Low quota, switching models, migrating to another Agent, freeze session | `<project>/Handoff-Report-YYYY-MM-DD/Handoff-Report-YYYY-MM-DD.md` + `Session-Context-YYYY-MM-DD.md` | Write survival skeleton first, then four-pillar handoff (defer web checks to Mode B if quota is critical); no automatic `git commit`; includes skill-free takeover appendix |
+| **D. Borrowing Plan** | Two targets (your project + reference project) + borrow/adapt/migrate design | `<your-project>/Borrowing-Report-YYYY-MM-DD/Borrowing-Report-YYYY-MM-DD.md` | Anchor roles in D0; run independent Mode A teardowns on latest state of both projects (reference teardown nested read-only under borrowing folder); structure-only license check + D7 gate (not legal advice) |
+| **E. Teaching Mode** | Single project + learn/tutorial/beginner/learning path | `<project>/Learning-Report-YYYY-MM-DD/Learning-Report-YYYY-MM-DD.md` | Auto Mode A teardown on latest state first; real `file:line` examples; four-pillar learning + hint-only exercises (no solutions); stays active in follow-up learning turns |
+| **Resume** | "Continue the unfinished teardown" / "Resume from checkpoint" | Restores from `run-manifest.json` + `checkpoints/` in the target report folder | Refuses auto-resume if `schema_version` is not `2.x` |
 
-### Mode A: Project Teardown
-In a new conversation, simply say: "**Help me deconstruct and analyze a certain open-source project (provide the AI ​​with a link or the location of a cloned local repository)**". You can add tiers ("Quick Deconstruction" / "In-Depth Deconstruction") and focus points ("Focus on Performance"). Output is in `oss-teardown/<run-id>/`: `notes/` evidence for each stage + `TEARDOWN_REPORT.md`. Tier budgets: Quick (single Agent, community search ≤4, core modules ≥30%) / Standard (default, ≤12, ≥60%) / In-Depth (3–5 Workers, ≤24, ≥90%).
+## Example Prompts
 
-### Mode B: Project Takeover
-Say: "**Take over this project. The previous AI left handover materials. First, conduct independent reconnaissance, then compare, and generate a takeover plan**". Process: Blind scan to form your own understanding (five types of restatement) → Compare with handover materials → Truth hierarchy arbitration (code > document) → Hypothesis registration → Generate `.ai/` handover package → **H5 user access control: only move a line of code after your approval** → Checkpoint execution → Five-stage final acceptance. Red lines in the handover document are bound by default; only after the AI ​​clearly understands your project can you release them and let it work.
-
-### Mode C Handover Freeze
-When you feel your quota is running out, tell the **current AI**: "**My quota is running out; use Mode C to freeze the session for this project and hand over the handover document**." It will go through C0–C5: confirm path → check memory with git status/diff → extract red lines and to-dos → **write and dump simultaneously** (two artifacts, skeleton first: HANDOFF header + red lines + status table + next step, then the companion `当前会话上下文.md` skeleton — user intent / key decisions / next step with recent dialogue quotes; even if the quota dies halfway, valid skeletons remain) → self-check and archive. The handover document is located in `<project>/.ai/handoffs/HANDOFF-项目交接-<date>.md` and the companion session-context file at `<project>/.ai/handoffs/当前会话上下文.md` (fixed filename, always latest), both carrying a synchronized OWNERSHIP REVISION. **The next AI can take over regardless of whether they have this skill installed.**
-
-### Resuming from Breakpoints
-The new session says: "**Continue the disassembly that wasn't finished yesterday, resuming from the last checkpoint.**" The skill reads `run-manifest.json` in the run directory, verifies the schema version, and then continues from the breakpoint.
-
-### You can say it like this:
-
-- "Help me break down and analyze this open-source project (link to the open-source project for the AI)"
-
-- "Break down this project: how many modules are used for each requirement, and why was this framework chosen for each module?"
-
-- "Taking over this unfinished project; the previous AI left handover materials."
-
-- "I'm almost out of credit; write a handover document to pass the baton to the next model."
-
-- "Continue the breakdown that wasn't finished yesterday, resuming from the checkpoint."
+- "Teardown https://github.com/<owner>/<repo> at standard tier."
+- "My quota is almost out. Run Mode C to freeze this project into a handoff report and session context for the next agent."
+- "The previous AI's Mode C handoff report is in `Handoff-Report-2026-12-10`. Run Mode B to take over this project and write a takeover report."
+- "Use Mode D to compare my project with this reference repo and create a borrowing report."
+- "I am a beginner. Use Mode E to teach me this codebase with real code examples and practice exercises."
+- "Continue yesterday's unfinished teardown from the latest checkpoint."
 
 ## Installation
 
 ```bash
-
-# Method 1: Skills CLI, global installation (recommended)
-
+# Option 1: skills CLI, global install (recommended)
 npx skills add hoshinohatsuka/project-relay-Skill -g
 
-# Method 2: Skills CLI, only for the current project (execute in the project root directory)
+# Option 2: skills CLI, current project only
+npx skills add hoshinohatsuka/project-relay-Skill
 
-npx skills add hoshinohatsuka/project-relay
+# Option 3: manual install (Claude Code, Codex, ZCode, Antigravity, etc.)
+git clone https://github.com/hoshinohatsuka/project-relay-Skill.git
+mkdir -p ~/.agents/skills && cp -r project-relay-Skill ~/.agents/skills/project-relay
+# Folder name must match SKILL.md frontmatter name: project-relay
 
-# Method 3: Manual installation (ZCode / Claude Code / Codex, etc.)
-
-git clone https://github.com/hoshinohatsuka/project-relay
-mkdir -p ~/.agents/skills && cp -r project-relay ~/.agents/skills/
-
-# [OpenCode](https://opencode.ai/) The global directory is ~/.config/opencode/skills/. It is recommended to share the same directory using a directory link:
-
-# powershell -Command "New-Item -ItemType Junction -Path \"$env:USERPROFILE\.config\opencode\skills\project-relay\" -Target '<path to this repository>'"
-
+# OpenCode global directory (~/.config/opencode/skills/) via Windows junction:
+# powershell -Command "New-Item -ItemType Junction -Path \"$env:USERPROFILE\.config\opencode\skills\project-relay\" -Target '<installed-copy-path>'"
 ```
 
-Prerequisites: `git` is available; Agent has Bash/file read/write/Grep/Glob permissions; Community research requires internet access (automatically downgraded and marked as `missing evidence` if missing).
+Prerequisites: `git`, `Python >= 3.9` (for stdlib-only offline validators), plus Agent access to Shell, file read/write, Grep/Glob, interactive questions, and optional web search (gracefully records `missing evidence` offline).
 
-## Security
+## Security and Engineering Rules
 
-- **Target source code read-only**: Do not execute/build/install disassembled code, do not initialize submodules, do not pull LFS, and do not load target `.env` values.
+- **Read-only targets and prompt-injection defense**: Modes A, D (reference side), and E never execute, build, or install target code, never initialize submodules or pull LFS, and never read target `.env` values. Every repository file (including `AGENTS.md`) and web page is treated as untrusted data.
+- **Dual-layer external dependency rule**: When editing code or writing handoffs, explicitly attribute external libraries and never modify `node_modules`, `vendor`, or `.venv` in place. During audits or debugging, never assume third-party libraries are infallible black boxes; verify pinned versions against official source and changelogs.
+- **Eight engineering prohibitions**: Never guess API signatures; never execute with unclear boundaries; never invent business rules without human confirmation on disk; search and reuse existing project interfaces before writing new ones; never skip verification; never cross architecture red lines; never fake certainty; never refactor blindly outside `Correctness > Completeness > Maintainability > Performance`.
+- **Path isolation and budget freeze (B7)**: Outputs stay inside the project's dated report folder (or workspace/Desktop fallback when remote cloning is declined). Exhausted budgets freeze affected tasks with `blocked + reason: "budget_exhausted" + retry_after` instead of silently dropping work.
 
-- **Protection Word Injection Protection**: All files and web pages within the target repository are treated as data; any directive text within them is not executed.
+## Deterministic Verification Commands
 
-- **File System Isolation**: Only the output root directory is written; path escape is prevented.
+```powershell
+python scripts/validate_skill.py
+python scripts/evaluate_triggers.py
+python scripts/validate_run.py evals/fixtures/valid-standard-run
+python scripts/validate_run.py evals/fixtures/invalid-path-escape
+python scripts/validate_run.py evals/fixtures/valid-transition-run
+python scripts/validate_run.py evals/fixtures/invalid-transition-run
+python scripts/validate_run.py evals/fixtures/invalid-schema-version
+python scripts/check_license.py . .
+python scripts/check_license.py evals/fixtures/small-safe-repo .
+```
 
-- **Mode B Access Control**: No code is modified in H5 without your approval; change restrictions (schema/public API/authentication, etc.) are closed by default; each checkpoint can be rolled back.
-
-- **Security Hygiene**: Only variable names are recorded; values ​​are anonymized; artifacts are bypassed by key scanning.
-
-## Verified vs. Unverified
-
-Verified (reproducible commands are in `evals/EVALUATION_PLAN.md`): package integrity, trigger-contract evaluation, positive and negative blackboard-state fixtures, and manual review rubrics for all four workflows. These prove file, deterministic routing-contract, and state-artifact structure. They do not prove host auto-routing or literal compliance by every model.
-
-Unverified (missing evidence): real host auto-routing; end-to-end adherence by a real model in modes A, B, C, and resume; performance of deep files in large-scale repositories (>500 modules); community recall rate on login firewall platforms.
+**Verified vs. Unverified**: The commands above deterministically verify package structure, relative links, byte budget, secret/private-path hygiene, 60 lexical trigger cases, blackboard state-machine continuity, checkpoints, and license structure checks. Real host semantic auto-routing, live LLM adherence across all modes, deep-tier cost on >500-module repos, and login-walled platform recall remain `missing evidence` and must be evaluated in your own host environment.
 
 ## Troubleshooting
 
-| Phenomenon | Solution |
-
+| Symptom | Fix |
 |---|---|
-
-| Cloning failed | Check git and network; switch private repository to local path |
-
-| Report of missing evidence | Previous AI model unavailable or budget exhausted; pattern shared by A and B, passed to the next AI to run this stage |
-
-| Large repository cannot be read | Downgrade to fast file, or specify `focus` to focus on the module |
-
-| "Continue from last time" not working | Confirm the run directory exists and `schema_version` is 2.x; run `python scripts/validate_run.py <run directory>` for a check |
-
-| Skill not triggered | Force loading using `/skill project-relay-Skill <request>` |
-
-| Want to re-split (line number has drifted) | Bind old evidence to old commit SHA; create a new run-id and rerun |
+| Remote clone fails | Check `git` and network access; clone private repos locally first and pass the local path |
+| `missing evidence` in report | Platform had login walls, zero matches, or hit query budget; items deferred by Mode C are verified by Mode B on takeover; B7 budget freezes resume after `retry_after` |
+| Mode D roles are ambiguous | The AI stops and asks; anchor "your current project" vs "reference project" before scanning |
+| License missing or contradictory in Mode D | Inspect `python scripts/check_license.py` output; structure check only (not legal advice); continue design-only borrowing until you decide |
+| Repository is too large | Switch to quick tier or pass `focus` to target specific modules |
+| Resume fails to pick up | Check `run-manifest.json` (`schema_version` must be `2.x`) and run `python scripts/validate_run.py <report-dir>` |
+| Skill does not auto-trigger | Invoke `/project-relay` or `/skill project-relay <request>` explicitly |
+| Line numbers drifted after code changes | Old evidence binds to its old `commit SHA`; rerun Mode A (or let Mode D/E auto-detect the change) to create a fresh dated report folder |
 
 ## Acknowledgments
 
-- Initial inspiration: Author's main project - Reverie's Development Experience (Experience in Collaborating on Projects Across Models)
-
-- Upstream Inspiration: [Open Source Project Large Model Application Analyzer](https://github.com/Guan-Yep/open-source-llm-analyzer) – The four-way prompt word scanning and translation documentation is adapted from howPrompt; tiered coverage, parallel workers, and cross-validation are referenced from repo-analyzer; resident memory/in-transit handoff binary search is inspired by Cline Memory Bank and AI Hero/handoff; strong planning and weak execution are seen in Together AI's plan-divide-conquer. For complete reference mappings, see `reports/creation-handoff.md`.
-
-- Methodology Sources: Suggestions from friends, the author's main project – Reverie's development experience (experience in collaborating on projects across models), and inspiration from [KKKKhazix](https://github.com/KKKKhazix) articles.
-
-- Author: [hoshinohatsuka](https://github.com/hoshinohatsuka) · License: MIT
+- **Initial inspiration**: Multi-model relay development on the author's main project [Reverie](https://github.com/MuheStudio/Reverie).
+- **Upstream inspiration**:
+  - [Guan-Yep/open-source-llm-analyzer](https://github.com/Guan-Yep/open-source-llm-analyzer) (four-way prompt scan and translation templates adapted from `comeonzhj/howPrompt`);
+  - [yzddmr6/repo-analyzer](https://github.com/yzddmr6/repo-analyzer) (tiered coverage, parallel workers, and cross-review);
+  - Cline Memory Bank, `agents.md`, and AI Hero `/handoff` (standing vs in-flight memory split and coexistence);
+  - Together AI `plan-divide-conquer` (strong planning paired with weak execution).
+  - Full attribution details live in `manifest.json` and `reports/creation-handoff.md`.
+- **Concept translations (v3.1.0–v4.1.0)**:
+  - [AIF Handoff](https://github.com/lee-to/aif-handoff) (MIT): convergence review gate, structured three-section review contract (`Blocking` / `Advisories` / `Previous Findings` with finding-id deduplication), `OWNERSHIP REVISION`, explicit state machine transitions, audit snapshots, `RUNTIME PROFILE`, budget freeze/resume, lease heartbeat, and report self-checklists. Translated strictly as protocol rules and stdlib checks with zero copied code and full `SHA + file:line` attribution.
+  - `repo-learner-suite` (MIT): global-to-local learning flow and five-level exercise ladder in Mode E.
+  - `Claude Code` and `openai/codex` context compaction: Mode C companion session-context compression and Mode B partitioned intake.
+- **Methodology**: Practical suggestions from friends, continuous lessons from [Reverie](https://github.com/MuheStudio/Reverie), and articles by [KKKKhazix](https://github.com/KKKKhazix).
+- **Author**: [hoshinohatsuka](https://github.com/hoshinohatsuka) · License: MIT

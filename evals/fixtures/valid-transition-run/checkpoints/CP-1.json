@@ -1,0 +1,8 @@
+{
+  "n": 1,
+  "stage": "P1-recon",
+  "checksum": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "timestamp": "2026-12-10T10:00:00+08:00",
+  "next": "P2 baseline",
+  "ok": true
+}

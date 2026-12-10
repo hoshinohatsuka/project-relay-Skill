@@ -1,32 +1,38 @@
 interface:
-  display_name: 项目接手.Skill（Project Handoff Skill · project-relay）
-  short_description: 为 Agent 提供模式A 项目拆解、模式B 项目接手、模式C 交棒冻结、模式D 借鉴计划、模式E 教学模式与断点续跑的操作协议，并要求持久化状态和证据；实际执行质量取决于宿主和模型。
+  display_name: 项目接手.Skill（Project Handoff Skill · project-relay v5.0.0）
+  short_description: 跨会话、跨模型的项目拆解、接手、冻结交接、借鉴计划、教学与断点续跑协议；全部报告直出用户项目根目录（随用户语言命名 + YYYY-MM-DD 时间戳，专业名词留原），内嵌四维深度思考、三层认知穿透、八不铁律与外部依赖双层规则。
   default_prompt: 帮我拆解分析这个开源项目 https://github.com/<owner>/<repo>，按标准档位输出拆解报告。
+  output_conventions:
+    location: project-root-dated-folder
+    remote_url_policy: ask-clone-and-destination-first-fallback-workspace-or-desktop
+    language_policy: follow-user-language-preserve-technical-terms
+    timestamp_format: YYYY-MM-DD
+    blackboard_filenames: invariant-ascii
   modes:
     - id: teardown
       label: 模式A 项目拆解
-      input: GitHub URL / owner/repo / 本地路径（+档位 quick|standard|deep，+focus 关注点）
-      output: oss-teardown/<run-id>/（黑板状态 + notes/ + TEARDOWN_REPORT.md）
+      input: 本地项目路径或远程 GitHub URL（远程先询问是否克隆与克隆位置；+档位 quick|standard|deep，+focus 关注点）
+      output: "<项目>/<拆解报告-YYYY-MM-DD>/<拆解报告-YYYY-MM-DD>.md（附黑板账本与 notes/；含四维深度拆解与三层穿透）"
     - id: handoff
       label: 模式B 项目接手
-      input: 半成品项目路径（+可选交接材料+剩余需求；自动发现 .ai/handoffs/ 的 HANDOFF 与 当前会话上下文.md——后者为意图材料，按 H1 分区阅读：意图段先读、状态段 H2 读）
-      output: 项目 .ai/ 交接包（七件套+ASSUMPTIONS+checkpoints），经用户门禁后执行收尾；复核过收敛门（未清阻塞标 manual_review_required）
+      input: 半成品项目根目录（+可选模式C 交接报告文件夹路径；H1 分区读取意图段先读、状态段 H2 读）
+      output: "<项目>/<交接报告-YYYY-MM-DD>/<接手报告-YYYY-MM-DD>/<接手报告-YYYY-MM-DD>.md（盲接直出项目根目录；整合废除旧 .ai/ 七件套；过 H5 门禁后施工）"
     - id: freeze
       label: 模式C 交棒冻结
-      input: 当前会话 + 目标项目路径（用户说额度不足/要换模型；长会话 AI 应主动预警建议交棒）
-      output: .ai/handoffs/ 两件套——HANDOFF-项目交接-<日期>.md 权威交接文档（红线/状态表/根因明细/待办/防重探事实/测试基线/评审收敛记录/无技能接手附录）+ 当前会话上下文.md（九段会话上下文压缩产物：意图原话/决策理由/术语/协作画像/最近对话引用；固定文件名永远最新）+ OWNERSHIP REVISION 两件同步（防旧文档冒充）+ RUNTIME PROFILE（换模型不漂移）+ .ai/HANDOFF.md 指针更新
+      input: 当前会话 + 目标项目根目录（额度不足、换模型或跨 Agent 迁移）
+      output: "<项目>/<交接报告-YYYY-MM-DD>/<交接报告-YYYY-MM-DD>.md + <当前会话上下文-YYYY-MM-DD>.md（先落盘保命骨架，再补四维深度交接与必查联网清单；两件 OWNERSHIP REVISION 同步）"
     - id: borrow
       label: 模式D 借鉴计划
-      input: 用户自己的项目路径 + 想借鉴的参考项目路径/URL（双目标；D0 先锚定角色，不明确即停下询问）
-      output: BORROWING_PLAN.md（双项目登记表/差异对比/借鉴点清单/许可证判定记录），经 D7 用户门禁后接模式B 执行
+      input: 用户当前项目 + 参考项目（双目标；D0 先锚定角色；远程参考先问克隆）
+      output: "<用户项目>/<借鉴报告-YYYY-MM-DD>/<借鉴报告-YYYY-MM-DD>.md（D1 自动双线独立前置最新模式A 拆解，参考方只读拆解收纳于本目录下；经 D7 许可证与意图门禁后接模式B）"
     - id: learn
       label: 模式E 教学模式
-      input: 单目标项目路径/URL（缺失先询问）+ 学习者水平（默认小白）+ 学习目标；所有学习/学会类意图统一归此模式
-      output: LEARNING_PATH.md（分阶段学习地图/前置清单/鲜活例子/三思维清单/举一反三练习/可迁移清单），面向学习者（默认小白）；要深度拆解报告切模式A
+      input: 单目标项目（远程先问克隆）+ 学习者水平（默认小白）+ 学习目标
+      output: "<目标项目>/<学习报告-YYYY-MM-DD>/<学习报告-YYYY-MM-DD>.md（E1 自动前置最新模式A 拆解；四维对抗式学习 + 举一反三不代答，并在后续带学习意图的对话持续生效）"
     - id: resume
       label: 断点续跑
       input: "继续上次未完成的拆解"
-      output: 从 run-manifest/checkpoint 恢复并继续
+      output: 从项目根内对应报告目录的 run-manifest.json 与 checkpoints/ 恢复并继续
 compatibility:
   adapter_targets:
     - openai
@@ -35,16 +41,19 @@ compatibility:
     - agent-skills-compatible
   required_tools:
     - bash/git
+    - python >= 3.9（离线校验脚本，仅标准库）
     - file read/grep/glob
-    - web search（社区调研，缺失时降级为 missing evidence）
+    - interactive ask（远程 URL 克隆询问、H5/D7 门禁确认）
+    - web search（联网调研与依赖核查，缺失时降级记 missing evidence）
 safety:
-  target_source: read-only      # 禁止执行/构建/安装目标代码、submodule、LFS、加载目标 .env
+  target_source: read-only
   injection_defense: repo-files-as-data
-  fs_boundary: output-root-only
-  secrets: redacted
-  mode_b_code_changes: user-gated  # H5 未批准不动代码；变更禁区默认封闭
-  mode_d_borrow: user-gated        # D0 锚定 + D7 许可证/意图门禁；未批准 0 行代码
-  license_check: script-structure-only  # check_license.py 只做结构检测，判断权在模型+用户
-  citation: required               # 借鉴点强制归因（来源 SHA+file:line）
-  budget_freeze: blocked-external  # 预算耗尽冻结到 retry_after，不静默降档（B7）
-  lease_heartbeat: claimed_until + heartbeat_at  # 租约到期/心跳续期/过期释放（B8）
+  fs_boundary: project-root-or-confirmed-fallback
+  secrets: redacted-and-scanned
+  external_dependencies: dual-layer-no-vendor-edits-no-blind-trust
+  mode_b_code_changes: user-gated
+  mode_d_borrow: user-gated
+  license_check: script-structure-only
+  citation: required
+  budget_freeze: blocked-external
+  lease_heartbeat: claimed_until + heartbeat_at

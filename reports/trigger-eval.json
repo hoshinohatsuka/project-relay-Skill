@@ -1,8 +1,8 @@
 {
   "ok": true,
   "threshold": 0.3333333333333333,
-  "total": 58,
-  "passed": 58,
+  "total": 60,
+  "passed": 60,
   "failures": [],
   "results": [
     {
@@ -156,12 +156,13 @@
       "negative_pattern": null
     },
     {
-      "family": "cn_handoff_package",
+      "family": "cn_handoff_report_v5",
       "expected_trigger": true,
       "predicted_trigger": true,
       "passed": true,
-      "score": 0.4,
+      "score": 0.6,
       "matched_concepts": [
+        "artifact_or_output",
         "handoff_action",
         "target_project"
       ],
@@ -172,8 +173,9 @@
       "expected_trigger": true,
       "predicted_trigger": true,
       "passed": true,
-      "score": 0.6,
+      "score": 0.8,
       "matched_concepts": [
+        "artifact_or_output",
         "handoff_action",
         "relay_state",
         "target_project"
@@ -271,8 +273,9 @@
       "expected_trigger": true,
       "predicted_trigger": true,
       "passed": true,
-      "score": 0.4,
+      "score": 0.6,
       "matched_concepts": [
+        "artifact_or_output",
         "handoff_action",
         "target_project"
       ],
@@ -283,8 +286,9 @@
       "expected_trigger": true,
       "predicted_trigger": true,
       "passed": true,
-      "score": 0.4,
+      "score": 0.6,
       "matched_concepts": [
+        "artifact_or_output",
         "handoff_action",
         "target_project"
       ],
@@ -441,6 +445,32 @@
         "learning_action",
         "target_project",
         "teardown_action"
+      ],
+      "negative_pattern": null
+    },
+    {
+      "family": "cn_mode_b_cross_agent_v5",
+      "expected_trigger": true,
+      "predicted_trigger": true,
+      "passed": true,
+      "score": 0.6,
+      "matched_concepts": [
+        "artifact_or_output",
+        "handoff_action",
+        "target_project"
+      ],
+      "negative_pattern": null
+    },
+    {
+      "family": "en_mode_c_cross_agent_v5",
+      "expected_trigger": true,
+      "predicted_trigger": true,
+      "passed": true,
+      "score": 0.6,
+      "matched_concepts": [
+        "artifact_or_output",
+        "handoff_action",
+        "target_project"
       ],
       "negative_pattern": null
     },

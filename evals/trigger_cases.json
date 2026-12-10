@@ -47,7 +47,12 @@
       "复用",
       "report",
       "架构",
-      "框架"
+      "框架",
+      "拆解报告",
+      "交接报告",
+      "接手报告",
+      "借鉴报告",
+      "学习报告"
     ],
     "community": [
       "twitter",
@@ -75,10 +80,13 @@
       "继续开发",
       "handoff",
       "take over",
+      "takeover",
       "接力",
       "交棒",
       "冻结",
-      "交接文档"
+      "交接文档",
+      "交接报告",
+      "接手报告"
     ],
     "relay_state": [
       "checkpoint",
@@ -92,6 +100,7 @@
     "borrow_action": [
       "借鉴",
       "借鉴计划",
+      "借鉴报告",
       "借鉴点",
       "参考学习",
       "抄作业",
@@ -106,6 +115,7 @@
     "learning_action": [
       "教学模式",
       "学习计划",
+      "学习报告",
       "学习路径",
       "入门",
       "小白",
@@ -178,11 +188,11 @@
       "family": "cn_handoff_budget"
     },
     {
-      "text": "帮我给这个项目写一份 HANDOFF 交接包，规划好再动工",
-      "family": "cn_handoff_package"
+      "text": "帮我给这个项目写一份交接报告，方便下一个 Agent 接手",
+      "family": "cn_handoff_report_v5"
     },
     {
-      "text": "Take over this half-finished project and continue with checkpoints.",
+      "text": "Take over this half-finished project and write a takeover report with checkpoints.",
       "family": "en_handoff"
     },
     {
@@ -210,15 +220,15 @@
       "family": "cn_resume_vague"
     },
     {
-      "text": "我额度快用完了，用模式C 把这个项目的会话冻结成交接文档",
+      "text": "我额度快用完了，用模式C 把这个项目的会话冻结成接手文档",
       "family": "cn_mode_c_freeze"
     },
     {
-      "text": "我要换模型了，把这个项目会话冻结成交接文档交棒给下一个 AI",
+      "text": "我要换模型了，把这个项目会话冻结成干干净净的交接报告交棒给下一个 AI",
       "family": "cn_mode_c_switch"
     },
     {
-      "text": "Freeze this project session into a handoff document for the next agent.",
+      "text": "Freeze this project session into a handoff report for the next agent.",
       "family": "en_mode_c"
     },
     {
@@ -242,7 +252,7 @@
       "family": "cn_borrow_perf"
     },
     {
-      "text": "我的项目是个半成品，借一下这个开源项目的模块划分和框架选型，先对比再出借鉴计划",
+      "text": "我的项目是个半成品，借一下这个开源项目的模块划分和框架选型，先对比再出借鉴报告",
       "family": "cn_borrow_full"
     },
     {
@@ -268,6 +278,14 @@
     {
       "text": "把项目拆解成面向新手的教学模式，带例子和练习",
       "family": "cn_mode_e_teardown_to_teach"
+    },
+    {
+      "text": "上一个 AI 的模式C 交接报告在 交接报告-2026-12-10 文件夹下，用模式B 接手这个项目并出接手报告",
+      "family": "cn_mode_b_cross_agent_v5"
+    },
+    {
+      "text": "Freeze this project with Mode C and write a Handoff Report so another agent can take over.",
+      "family": "en_mode_c_cross_agent_v5"
     }
   ],
   "should_not_trigger": [

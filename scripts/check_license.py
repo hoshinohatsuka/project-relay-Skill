@@ -5,8 +5,7 @@ Reads both project directories and reports, per project, where a license
 declaration exists and whether declarations contradict each other. It never
 runs target code, never accesses the network, and never issues a legal verdict
 -- compatibility judgment belongs to the model + user (see references/
-borrow-plan.md D7). The script only answers: "is there a declaration, what
-SPDX-like ids can be extracted, do the sources disagree, is anything missing".
+borrow-plan.md D7).
 
 Exit code is structural: 0 = both projects have consistent declarations;
 2 = missing declaration or contradiction on either side (stop and ask the user).
@@ -42,28 +41,32 @@ SPDX_PATTERNS = [
     (r"CC BY|Creative Commons Attribution", "CC-BY"),
     (r"proprietary|All rights reserved", "proprietary"),
 ]
-METADATA_FILES = {
-    "package.json": r'"license"\s*:\s*"([^"]+)"',
-    "pyproject.toml": r'license\s*=\s*(?:"([^"]+)"|\{?\s*text\s*=\s*"([^"]+)"\s*\}?)',
-    "setup.py": r"license\s*=\s*['\"]([^'\"]+)['\"]",
-    "Cargo.toml": r'license\s*=\s*"([^"]+)"',
-    "composer.json": r'"license"\s*:\s*"([^"]+)"',
+COMPILED_SPDX_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(pattern, re.IGNORECASE), name) for pattern, name in SPDX_PATTERNS
+]
+METADATA_FILES: dict[str, re.Pattern[str]] = {
+    "package.json": re.compile(r'"license"\s*:\s*"([^"]+)"', re.IGNORECASE),
+    "manifest.json": re.compile(r'"license"\s*:\s*"([^"]+)"', re.IGNORECASE),
+    "pyproject.toml": re.compile(r'license\s*=\s*(?:"([^"]+)"|\{?\s*text\s*=\s*"([^"]+)"\s*\}?)', re.IGNORECASE),
+    "setup.py": re.compile(r"license\s*=\s*['\"]([^'\"]+)['\"]", re.IGNORECASE),
+    "Cargo.toml": re.compile(r'license\s*=\s*"([^"]+)"', re.IGNORECASE),
+    "composer.json": re.compile(r'"license"\s*:\s*"([^"]+)"', re.IGNORECASE),
 }
 README_FILENAMES = ("README.md", "README.rst", "README", "readme.md")
 
 
 def extract_spdx(text: str) -> list[str]:
     hits: list[str] = []
-    for pattern, name in SPDX_PATTERNS:
-        if re.search(pattern, text, re.IGNORECASE):
-            if name not in hits:
-                hits.append(name)
+    for compiled, name in COMPILED_SPDX_PATTERNS:
+        if compiled.search(text) and name not in hits:
+            hits.append(name)
     return hits
 
 
-def read_small(path: Path) -> str:
+def read_small(path: Path, max_chars: int | None = None) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
+        with path.open("r", encoding="utf-8", errors="replace") as handle:
+            return handle.read() if max_chars is None else handle.read(max_chars)
     except OSError:
         return ""
 
@@ -72,30 +75,35 @@ def scan_project(root: Path) -> dict:
     root = Path(root)
     license_files: list[str] = []
     spdx_from_files: list[str] = []
+    seen_files: set[Path] = set()
     for name in LICENSE_FILENAMES:
         path = root / name
         if path.is_file():
+            resolved = path.resolve()
+            if resolved in seen_files:
+                continue
+            seen_files.add(resolved)
             license_files.append(str(path.relative_to(root)))
-            spdx_from_files.extend(extract_spdx(read_small(path)))
+            spdx_from_files.extend(extract_spdx(read_small(path, 32768)))
 
     manifest_license: list[str] = []
-    for filename, pattern in METADATA_FILES.items():
+    for filename, compiled in METADATA_FILES.items():
         path = root / filename
         if path.is_file():
-            for match in re.finditer(pattern, read_small(path), re.IGNORECASE):
+            for match in compiled.finditer(read_small(path, 32768)):
                 value = next((g for g in match.groups() if g), "")
                 if value.strip():
                     manifest_license.append(f"{filename}: {value.strip()}")
 
     readme_mention: str | None = None
+    readme_spdx: list[str] = []
     for name in README_FILENAMES:
         path = root / name
         if path.is_file():
-            for hit in extract_spdx(read_small(path)[:8000]):
-                readme_mention = f"{name} mentions {hit}"
-                break
-            if readme_mention:
-                break
+            readme_spdx = extract_spdx(read_small(path, 8000))
+            if readme_spdx:
+                readme_mention = f"{name} mentions {readme_spdx[0]}"
+            break
 
     declared = bool(license_files or manifest_license)
     unique_spdx = sorted(dict.fromkeys(spdx_from_files))
@@ -108,6 +116,8 @@ def scan_project(root: Path) -> dict:
             contradictory = f"LICENSE file ids {unique_spdx} vs metadata {sorted(set(metadata_spdx))}"
         if contradictory is None and "proprietary" in unique_spdx and metadata_spdx and set(metadata_spdx) != {"proprietary"}:
             contradictory = "LICENSE says proprietary but metadata declares FOSS id"
+    elif not declared and readme_spdx:
+        contradictory = f"README mentions {readme_spdx[0]} while LICENSE/manifest declaration is missing"
 
     return {
         "path": str(root),
@@ -121,6 +131,8 @@ def scan_project(root: Path) -> dict:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Structure-only license detection for two projects (mode D).")
     parser.add_argument("user_project", help="User's own project directory (license declarations checked read-only).")
     parser.add_argument("reference_project", help="Reference/borrowed project directory (license declarations checked read-only).")

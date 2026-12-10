@@ -82,3 +82,10 @@
 
 - 用户拍板：`HANDOFF-<主题>-<日期>.md` → `HANDOFF-项目交接-<日期>.md`（"项目交接"固定段，其余不变）；同轮授权 commit+push 与四处安装（新增 Antigravity：`~/.gemini/config/skills/project-relay` 实体副本）。
 - 改动 5 文件 + 测试/重命名；文档内标题仍可写实际主题；历史文档保持原文。
+
+## v5.0.0（2026-12-10）：项目内直出拓扑、前置自动模式A、全模式四维思考与校验器加固
+
+- 触发：基于本仓自拆解报告（`拆解分析/TEARDOWN_REPORT.md`，commit `0842762`）逐项修复全部 P0–P2 缺陷（G-01～G-08、P4c-1～P4c-6 与历史遗留 A-03/04/05/09/10），并落地 8 项重大能力升级。安全锚点 tag `pre-v5-deep-refactor`。
+- 核心变更：① 全模式报告直出用户项目根目录（废除 `.ai/` 与 `oss-teardown/`），按用户语言动态命名并强制带 `YYYY-MM-DD`（专业名词留原，底层黑板固定英文名）；纯远程 GitHub URL 全模式先询问是否克隆与位置（拒绝克隆时落工作区或桌面）；② 模式 D（双线独立，参考方保持只读）与模式 E 自动前置核对/运行最新状态完整模式 A 拆解；③ 模式 C 产出 `<项目>/交接报告-YYYY-MM-DD/`（两件套，配套件预算放宽至 12KB），模式 B 废除 `.ai/` 七件套并整合为单一《接手报告》嵌套在其下（盲接直出项目根）；④ 全模式强制四维深度思考（第一性原理 + 对抗式 + 墨菲定律 + 联网调研，模式 C 先保命落盘再深度交接，模式 E 含后续对话持续生效守则）；⑤ 去口号化融合三层认知穿透、首尾注意力闭环与微样例、八不工程铁律（含复用现有接口）及外部依赖双层纪律；⑥ 全仓与双语 README 经 `/humanizer` 提纯并补齐模式 B+C 跨 Agent 迁移指南与「重大改动！」节。
+- 校验器加固：`validate_run.py` 补转移链连续性、`TRANSITION_DENIED_CODES` 实装、流式读账本与 `checkpoints/CP-*.json` 校验；`validate_skill.py` 实装 21 文件、链接、字节预算（45,000B）、`skill-ir.json` 版本 parity、无嵌套 `SKILL.md` 及密钥/隐私路径扫描；`check_license.py` 预编译正则、流式读 README、支持 `manifest.json` 与缺 LICENSE 矛盾检出；`evaluate_triggers.py` 预折叠加速。
+- 详细记录：`reports/iteration-2026-12-10-v5.0.0.md`。本地 commit（暂不 push），并同步更新本机 Antigravity 实体副本。
